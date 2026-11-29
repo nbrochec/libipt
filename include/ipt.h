@@ -64,7 +64,8 @@ typedef enum {
  *
  *   energy_threshold_db : RMS gate below which audio is treated as silence
  *                         (e.g. -60.0; <= -80.0 disables the gate)
- *   threshold_window_ms : window length used for the silence/onset gate (e.g. 20)
+ *   threshold_window_ms : window length used for the silence/onset gate (e.g. 20);
+ *                         minimum 1 ms, shorter values are clamped to 1
  */
 IPT_API ipt_classifier* ipt_create(const char* model_path,
                            ipt_device device,
@@ -162,6 +163,7 @@ IPT_API int ipt_smooth(ipt_classifier* h,
                float* out, int out_cap);
 
 IPT_API void ipt_set_energy_threshold(ipt_classifier* h, double threshold_db);
+/* Window length of the silence/onset gate, in ms; values below 1 are clamped to 1. */
 IPT_API void ipt_set_threshold_window(ipt_classifier* h, int duration_ms);
 
 /* Set output period in ms (0 = output every inference). */

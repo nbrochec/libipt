@@ -15,6 +15,7 @@ class IptClassifier {
 public:
     static const inline std::string CLASSIFY_METHOD = "forward";
     static const int DEFAULT_THRESHOLD_WINDOW_MS = 20;
+    static const int MIN_THRESHOLD_WINDOW_MS = 1;      // shorter windows are clamped to this
 
     explicit IptClassifier(std::string path
                            , torch::DeviceType device
@@ -23,7 +24,7 @@ public:
             : m_model_path(std::move(path))
             , m_device(device)
             , m_energy_threshold(energy_threshold_db)
-            , m_threshold_window_ms(threshold_window_ms) {}
+            , m_threshold_window_ms(std::max(MIN_THRESHOLD_WINDOW_MS, threshold_window_ms)) {}
 
     /**
      * @note Make sure to call this on the thread that will call `process()`
@@ -154,7 +155,8 @@ public:
     void set_threshold_window(int duration_ms) {
         std::lock_guard lock{m_mutex};
 
-        duration_ms = std::max(0, duration_ms);
+        // 0 or negative used to size the gate buffer to 0 samples and crash in process()
+        duration_ms = std::max(MIN_THRESHOLD_WINDOW_MS, duration_ms);
         m_threshold_window_ms = duration_ms;
 
         if (m_initialized) {

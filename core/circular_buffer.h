@@ -2,6 +2,7 @@
 #ifndef IPT_MAX_CIRCULAR_BUFFER_H
 #define IPT_MAX_CIRCULAR_BUFFER_H
 
+#include <algorithm>
 #include <vector>
 #include <CDSPResampler.h>
 #include "utility.h"
@@ -10,7 +11,10 @@
 template<typename T, typename = std::enable_if_t<std::is_floating_point_v<T>>>
 class CircularBuffer {
 public:
-    explicit CircularBuffer(std::size_t size) : m_buffer(size, 0.0f) {}
+    // Never empty: add_samples() indexes the buffer and wraps with % size(), so a
+    // zero size wrote out of bounds and divided by zero (a hard crash on x86-64,
+    // e.g. Max on Windows with @window 0).
+    explicit CircularBuffer(std::size_t size) : m_buffer(std::max<std::size_t>(size, 1), 0.0f) {}
 
     CircularBuffer(int ms, int sr) : CircularBuffer(util::mstosamples(ms, sr)) {}
 
@@ -53,6 +57,8 @@ public:
 
 
     void resize(std::size_t new_size) {
+        new_size = std::max<std::size_t>(new_size, 1);  // never empty, see the constructor
+
         if (new_size > m_buffer.size()) {
             m_fully_allocated = false;
         }
